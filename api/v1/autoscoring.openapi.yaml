@@ -1,0 +1,502 @@
+openapi: 3.1.0
+info:
+  title: GameOn autoscoring API
+  version: 1.0.0
+  description: Optional backend inference for clients without supported local inference. Clients running local inference
+    submit observations through the main GameOn API. Scoring integrations owns profiles and job orchestration; inference
+    workers deploy and scale separately from ring adapters, normalization and Gameplay. Backend inference can be
+    disabled without disabling gameplay or local autoscoring. Inference jobs never occupy the gameplay FIFO. This
+    API returns observations; score acceptance uses the main GameOn API. Training-image collection is a separate,
+    consented workflow and is not required to use local scoring.
+servers:
+- url: /api/v1/autoscoring
+security:
+- bearerAuth: []
+tags:
+- name: Autoscoring
+paths:
+  /profiles:
+    get:
+      operationId: getAutoscoringProfiles
+      summary: List supported backend inference profiles
+      tags:
+      - Autoscoring
+      responses:
+        '200':
+          description: Supported profiles and their input limits. An empty array means no backend inference profile
+            is offered. Local inference does not call this operation.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaptureProfile'
+              examples:
+                supported:
+                  value:
+                  - id: profile-1
+                    modelVersion: model-1
+                    acceptedMediaTypes:
+                    - image/jpeg
+                    maxImagesPerJob: 4
+                    maxBytesPerJob: 4000000
+                    calibrationMode: REUSE_OR_FROM_MEDIA
+                notOffered:
+                  value: []
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Source/game access denied.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Inference disabled, overloaded or temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+  /uploads:
+    post:
+      operationId: authorizeInferenceUpload
+      summary: Authorize a selected inference-media upload
+      tags:
+      - Autoscoring
+      responses:
+        '201':
+          description: Scoped upload destination and expiry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadAuthorization'
+              example:
+                mediaId: media-1
+                uploadUrl: https://uploads.example/media-1.jpg?signature=example
+                method: PUT
+                headers:
+                  Content-Type: image/jpeg
+                expiresAt: '2026-01-01T12:01:00Z'
+        '400':
+          description: Invalid request or profile.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Source/game access denied.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Job or media reference unavailable to caller.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '409':
+          description: Identity reused with another payload.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Inference disabled, overloaded or temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+            example:
+              uploadId: upload-1
+              gameId: session-1
+              sourceId: source-1
+              profileId: profile-1
+              contentType: image/jpeg
+              byteLength: 250000
+              sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+              widthPixels: 1920
+              heightPixels: 1080
+              rotationDegrees: 0
+  /jobs:
+    post:
+      operationId: submitInference
+      summary: Submit or resolve an idempotent inference job
+      tags:
+      - Autoscoring
+      responses:
+        '202':
+          description: Job queued or running; not a gameplay receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InferenceJob'
+        '200':
+          description: Previously recorded terminal job result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InferenceJob'
+        '400':
+          description: Invalid request or profile.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Source/game access denied.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Job or media reference unavailable to caller.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '409':
+          description: Identity reused with another payload.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Inference disabled, overloaded or temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InferenceRequest'
+            examples:
+              selectedMedia:
+                value:
+                  inferenceId: inference-8
+                  gameId: session-1
+                  sourceId: source-1
+                  observationId: observation-8
+                  baseRevision: 42
+                  context:
+                    competitorId: player-1
+                    throwerId: member-1
+                    boardId: board-1
+                    turnId: turn-7
+                  sequence: 8
+                  profileId: profile-1
+                  calibrationId: calibration-1
+                  mediaIds:
+                  - media-1
+                  - media-2
+  /jobs/{inferenceId}:
+    parameters:
+    - name: inferenceId
+      in: path
+      required: true
+      schema: &id001
+        type: string
+        minLength: 1
+        description: Opaque identifier. Its value carries no authorization.
+    get:
+      operationId: getInference
+      summary: Read inference progress or physical observation
+      tags:
+      - Autoscoring
+      responses:
+        '200':
+          description: Recorded job state. No accepted gameplay effect is implied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InferenceJob'
+              example:
+                id: inference-8
+                gameId: session-1
+                sourceId: source-1
+                observationId: observation-8
+                baseRevision: 42
+                context:
+                  competitorId: player-1
+                  throwerId: member-1
+                  boardId: board-1
+                  turnId: turn-7
+                sequence: 8
+                status: COMPLETED
+                processingDeadline: '2026-01-01T12:00:02Z'
+                observation:
+                  eventId: observation-8
+                  type: DART_OBSERVED
+                  input:
+                    type: BOARD_HIT
+                    bed: T20
+                  modelVersion: model-1
+                  calibrationId: calibration-1
+        '400':
+          description: Invalid request or profile.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '403':
+          description: Source/game access denied.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '404':
+          description: Job or media reference unavailable to caller.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+        '503':
+          description: Inference disabled, overloaded or temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: ./openapi.yaml#/components/schemas/Error
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token issued by the external SSO provider and validated by this service.
+  schemas:
+    CaptureProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+        modelVersion:
+          type: string
+          minLength: 1
+        acceptedMediaTypes:
+          type: array
+          items:
+            type: string
+            enum:
+            - image/jpeg
+            - image/png
+          minItems: 1
+        maxImagesPerJob:
+          type: integer
+          minimum: 1
+        maxBytesPerJob:
+          type: integer
+          minimum: 1
+        calibrationMode:
+          type: string
+          enum:
+          - FROM_MEDIA
+          - REUSE_OR_FROM_MEDIA
+      required:
+      - id
+      - modelVersion
+      - acceptedMediaTypes
+      - maxImagesPerJob
+      - maxBytesPerJob
+      - calibrationMode
+      additionalProperties: false
+      description: One supported model/input combination for backend inference. Profile limits apply before media
+        upload and job admission.
+    UploadRequest:
+      type: object
+      properties:
+        uploadId: *id001
+        gameId: *id001
+        sourceId: *id001
+        profileId:
+          type: string
+          minLength: 1
+        contentType:
+          type: string
+          enum:
+          - image/jpeg
+          - image/png
+        byteLength:
+          type: integer
+          minimum: 1
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        widthPixels:
+          type: integer
+          minimum: 1
+        heightPixels:
+          type: integer
+          minimum: 1
+        rotationDegrees:
+          type: integer
+          enum:
+          - 0
+          - 90
+          - 180
+          - 270
+      required:
+      - uploadId
+      - gameId
+      - sourceId
+      - profileId
+      - contentType
+      - byteLength
+      - sha256
+      - widthPixels
+      - heightPixels
+      - rotationDegrees
+      additionalProperties: false
+    UploadAuthorization:
+      type: object
+      properties:
+        mediaId: *id001
+        uploadUrl:
+          type: string
+          format: uri-reference
+        method:
+          const: PUT
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - mediaId
+      - uploadUrl
+      - method
+      - headers
+      - expiresAt
+      additionalProperties: false
+      description: Upload selected media directly to the authorized destination. Media bytes do not enter the gameplay
+        command queue. Reusing uploadId with changed metadata is a conflict.
+    InferenceRequest:
+      type: object
+      properties:
+        inferenceId: *id001
+        gameId: *id001
+        sourceId: *id001
+        observationId: *id001
+        baseRevision:
+          $ref: ./openapi.yaml#/components/schemas/Revision
+        context:
+          $ref: ./openapi.yaml#/components/schemas/GameContext
+        sequence:
+          type: integer
+          minimum: 0
+        profileId:
+          type: string
+          minLength: 1
+        calibrationId:
+          type: string
+          minLength: 1
+        mediaIds:
+          type: array
+          items: *id001
+          minItems: 1
+      required:
+      - inferenceId
+      - gameId
+      - sourceId
+      - observationId
+      - baseRevision
+      - context
+      - profileId
+      - mediaIds
+      additionalProperties: false
+      description: One observation candidate from selected images, not a continuous video stream. The same source
+        association, observationId and sequence identify a physical event across local and backend inference. A
+        changed inference payload under the same inferenceId is rejected. The server fixes a processing deadline
+        at job admission. Without calibrationId, the model establishes calibration from the supplied media. Reused
+        calibration is revalidated against the image geometry; stale calibration cannot produce a scoring observation.
+    InferenceJob:
+      type: object
+      properties:
+        id: *id001
+        gameId: *id001
+        sourceId: *id001
+        observationId: *id001
+        baseRevision:
+          $ref: ./openapi.yaml#/components/schemas/Revision
+        context:
+          $ref: ./openapi.yaml#/components/schemas/GameContext
+        sequence:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+          - PENDING
+          - RUNNING
+          - COMPLETED
+          - FAILED
+          - EXPIRED
+        processingDeadline:
+          type: string
+          format: date-time
+        observation:
+          $ref: ./openapi.yaml#/components/schemas/DartObservation
+        error:
+          $ref: ./openapi.yaml#/components/schemas/Error
+      required:
+      - id
+      - gameId
+      - sourceId
+      - observationId
+      - baseRevision
+      - context
+      - status
+      - processingDeadline
+      additionalProperties: false
+      description: COMPLETED returns a physical observation, not an accepted score. The caller submits it through
+        the main observation operation with original context and event identity. observation.eventId equals observationId.
+        Retrying or switching inference paths cannot create another physical throw.
+      allOf:
+      - if:
+          properties:
+            status:
+              const: COMPLETED
+        then:
+          required:
+          - observation
+      - if:
+          properties:
+            status:
+              const: FAILED
+        then:
+          required:
+          - error

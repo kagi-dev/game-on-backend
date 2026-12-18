@@ -1,0 +1,14 @@
+# Only what the Dockerfiles copy reaches the build; never a local environment file.
+.git
+.build
+.env*
+node_modules
+dist
+test
+docs
+deploy
+coverage
+**/node_modules
+vendor/**/test
+vendor/**/docs
+vendor/**/.git

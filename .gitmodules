@@ -1,0 +1,6 @@
+[submodule "vendor/x01-engine"]
+	path = vendor/x01-engine
+	url = https://github.com/wijnandvandenheuvel-evolve/x01-engine-cc
+[submodule "vendor/dartbot"]
+	path = vendor/dartbot
+	url = https://github.com/getsales-bv/dartbot-cc

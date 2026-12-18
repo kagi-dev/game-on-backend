@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.build/.verify-ok
+.build/runs/*/diff.patch
+.env*
+!.env.example
+data/
+!.env.*.example
+.claude/settings.local.json

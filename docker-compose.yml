@@ -1,0 +1,33 @@
+# Local environment like gameon-infra (BE-19): PostgreSQL 17, and LocalStack for the gameplay FIFO queue and the
+# object bucket. Start with `npm run env:up`, stop with `npm run env:down`; the values come from .env.example.
+# LocalStack is pinned at an exact tag so the environment does not change under the tests.
+name: gameon-local
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: gameon
+      POSTGRES_USER: gameon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env.example}
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "gameon", "-d", "gameon"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  localstack:
+    image: localstack/localstack:4.9.2
+    environment:
+      SERVICES: sqs,s3
+      AWS_DEFAULT_REGION: ${AWS_REGION:-eu-central-1}
+      SQS_ENDPOINT_STRATEGY: path
+    ports:
+      - "4566:4566"
+    volumes:
+      - ./scripts/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/init/ready | grep -q '\"completed\": *true'"]
+      interval: 2s
+      timeout: 3s
+      retries: 60

@@ -1,0 +1,4611 @@
+openapi: 3.1.0
+info:
+  title: GameOn API
+  version: 1.0.0
+  description: Client contract for native iOS/Android, web and React Native. Client access serves HTTP and client
+    updates; Gameplay admits commands and commits rule decisions. Scoring integrations normalizes observations;
+    Results and reporting serves historical views. Rules execute inside Gameplay, not in this API layer. Optional
+    backend inference has its own autoscoring contract. Session/rules revisions are independent of API contract
+    version.
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+tags:
+- name: Games
+- name: Sessions
+- name: Sources
+- name: Updates
+- name: Reporting
+paths:
+  /games:
+    get:
+      operationId: listGames
+      summary: List enabled games and their input/configuration contracts
+      tags:
+      - Games
+      responses:
+        '200':
+          description: Enabled games.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GameDefinition'
+                minItems: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /games/{gameCode}:
+    parameters:
+    - $ref: '#/components/parameters/gameCode'
+    get:
+      operationId: getGameDefinition
+      summary: Read one game definition
+      tags:
+      - Games
+      responses:
+        '200':
+          description: Read one game definition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameDefinition'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /sessions:
+    post:
+      operationId: createSession
+      summary: Create a configured session in preparation
+      tags:
+      - Sessions
+      responses:
+        '201':
+          description: One durable preparation-stage session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCreate'
+            examples:
+              X01:
+                value:
+                  game: X01
+                  configuration:
+                    startScore: 501
+                    inRule: STRAIGHT
+                    outRule: DOUBLE
+                    match:
+                      format: LEGS
+                      legsToWin: 3
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              AROUND_THE_CLOCK:
+                value:
+                  game: AROUND_THE_CLOCK
+                  configuration:
+                    bullFinish: DB
+                    targetMode: ALL
+                    order: ASCENDING
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              SCORE_TRAINING:
+                value:
+                  game: SCORE_TRAINING
+                  configuration:
+                    visitCount: 10
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              SEGMENT_TRAINING:
+                value:
+                  game: SEGMENT_TRAINING
+                  configuration:
+                    ring: DOUBLE
+                    order: RANDOM
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              CHECKOUT_121:
+                value:
+                  game: CHECKOUT_121
+                  configuration:
+                    dartsPerTarget: 15
+                    targetCount: 10
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              CRICKET:
+                value:
+                  game: CRICKET
+                  configuration:
+                    variant: TACTICS
+                    match:
+                      format: SETS
+                      setsToWin: 2
+                      legsPerSet: 3
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              BOBS_27:
+                value:
+                  game: BOBS_27
+                  configuration:
+                    mode: HARD
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              RANDOM_CHECKOUT:
+                value:
+                  game: RANDOM_CHECKOUT
+                  configuration:
+                    dartsPerTarget: 9
+                    targetCount: 10
+                    minCheckout: 61
+                    maxCheckout: 100
+                    sameTargets: true
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              JDC_CHALLENGE:
+                value:
+                  game: JDC_CHALLENGE
+                  configuration: {}
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              HALVE_IT:
+                value:
+                  game: HALVE_IT
+                  configuration:
+                    variant: ADVANCED
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+              KILLER:
+                value:
+                  game: KILLER
+                  configuration:
+                    mode: STANDARD
+                    numberAssignment: THROW
+                    startingLives: 3
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+                  - members:
+                    - type: GUEST
+                      name: Guest
+              CAMEL_RACE:
+                value:
+                  game: CAMEL_RACE
+                  configuration:
+                    difficulty: HARD
+                    numberAssignment: COMPUTER
+                    trackLength: 15
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+                  - members:
+                    - type: GUEST
+                      name: Guest
+              AFVAL_RACE:
+                value:
+                  game: AFVAL_RACE
+                  configuration:
+                    startingLives: 3
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+                  - members:
+                    - type: GUEST
+                      name: Guest
+              VOETBAL:
+                value:
+                  game: VOETBAL
+                  configuration:
+                    mode: EASY
+                    goalsToWin: 5
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+                  - members:
+                    - type: GUEST
+                      name: Guest
+              LUDO:
+                value:
+                  game: LUDO
+                  configuration:
+                    finish: 101
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+                  - members:
+                    - type: GUEST
+                      name: Guest
+              F1:
+                value:
+                  game: F1
+                  configuration:
+                    circuit: CUSTOM
+                    sections:
+                    - 20
+                    - 1
+                    - 5
+                    - 20
+                    laps: 3
+                  participantMode: INDIVIDUAL
+                  inputMethod: MANUAL
+                  competitors:
+                  - members:
+                    - type: SELF
+                  - members:
+                    - type: GUEST
+                      name: Guest
+      description: Creation is idempotent on caller identity plus Idempotency-Key. A retry returns the same session.
+        Creation does not authorize gameplay or start play.
+      parameters:
+      - $ref: '#/components/parameters/idempotencyKey'
+    get:
+      operationId: listSessions
+      summary: List accessible current sessions
+      tags:
+      - Sessions
+      responses:
+        '200':
+          description: List accessible current sessions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      parameters:
+      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/game'
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SessionStatus'
+  /session-creations/{creationId}:
+    parameters:
+    - $ref: '#/components/parameters/creationId'
+    get:
+      operationId: resolveSessionCreation
+      summary: Resolve a creation attempt by its original idempotency key
+      tags:
+      - Sessions
+      responses:
+        '200':
+          description: Resolve a creation attempt by its original idempotency key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      description: Returns the same created session after a lost create response. No record is CREATION_UNKNOWN
+        and does not prove that an earlier request cannot still complete. Retry creation with its original key and
+        payload.
+  /sessions/{sessionId}:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    get:
+      operationId: getSession
+      summary: Read current committed session state
+      tags:
+      - Sessions
+      responses:
+        '200':
+          description: Read current committed session state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+              example: &id002
+                game: X01
+                configuration:
+                  startScore: 501
+                  inRule: STRAIGHT
+                  outRule: DOUBLE
+                  match:
+                    format: LEGS
+                    legsToWin: 3
+                id: session-1
+                revision: 42
+                rulesVersion: x01-1
+                participantMode: INDIVIDUAL
+                competitors:
+                - id: player-1
+                  members:
+                  - type: SELF
+                    id: member-1
+                  ready: true
+                inputMethod: MANUAL
+                status: ACTIVE
+                phase: PLAY
+                currentTurn:
+                  context:
+                    competitorId: player-1
+                    throwerId: member-1
+                    boardId: board-1
+                    turnId: turn-7
+                  dartsThrown: 0
+                  dartsRemaining: 3
+                state:
+                  stateType: X01
+                  legNumber: 1
+                  setNumber: 1
+                  legStarterId: player-1
+                  setStarterId: player-1
+                  competitors:
+                    player-1:
+                      remaining: 501
+                      opened: true
+                      legsWon: 0
+                      setsWon: 0
+                availableActions:
+                - SUBMIT_INPUT
+                - CORRECT_INPUT
+                - ABORT
+                requiredInformation: []
+                createdAt: '2026-01-01T12:00:00Z'
+                updatedAt: '2026-01-01T12:00:01Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /sessions/{sessionId}/commands:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    post:
+      operationId: submitSessionCommand
+      summary: Change preparation or lifecycle state
+      tags:
+      - Sessions
+      responses:
+        '200':
+          description: Definitive recorded outcome. Business rejections/expiry are represented in this envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalCommand'
+        '202':
+          description: Admitted action; no terminal gameplay outcome yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingCommand'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCommand'
+  /sessions/{sessionId}/commands/{commandId}:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    - $ref: '#/components/parameters/commandId'
+    get:
+      operationId: getCommandStatus
+      summary: Resolve an original gameplay command
+      tags:
+      - Sessions
+      responses:
+        '200':
+          description: Resolve an original gameplay command
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      description: PENDING is nonterminal. ACCEPTED, REJECTED and EXPIRED are durable outcomes. COMMAND_UNKNOWN
+        is unresolved and never authorizes the client to submit the physical throw with a new identity. After 202,
+        check the original command after 250 ms and back off to a maximum interval of one second while pending.
+  /sessions/{sessionId}/inputs:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    post:
+      operationId: submitInput
+      summary: Submit canonical manual or generated gameplay input
+      tags:
+      - Sessions
+      responses:
+        '200':
+          description: Definitive recorded outcome. Business rejections/expiry are represented in this envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalCommand'
+              examples:
+                accepted:
+                  value:
+                    gameId: session-1
+                    commandId: cmd-1
+                    status: ACCEPTED
+                    revision: 43
+                    acceptedInputId: input-1
+                rejected:
+                  value:
+                    gameId: session-1
+                    commandId: cmd-2
+                    status: REJECTED
+                    error:
+                      code: STALE_CONTEXT
+                      message: The action belongs to a completed turn.
+                      retryable: false
+                expired:
+                  value:
+                    gameId: session-1
+                    commandId: cmd-3
+                    status: EXPIRED
+                    processingDeadline: '2026-01-01T12:00:02Z'
+        '202':
+          description: Admitted action; no terminal gameplay outcome yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingCommand'
+              example:
+                gameId: session-1
+                commandId: cmd-1
+                status: PENDING
+                admission: QUEUED
+                processingDeadline: '2026-01-01T12:00:02Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InputCommand'
+            examples:
+              manualX01Visit:
+                value:
+                  commandId: cmd-1
+                  baseRevision: 42
+                  context: &id001
+                    competitorId: player-1
+                    throwerId: member-1
+                    boardId: board-1
+                    turnId: turn-7
+                  input:
+                    type: VISIT_SCORE
+                    total: 100
+                    dartsThrown: 3
+                    outcome: NORMAL
+                    checkoutAttempts: 0
+              confirmedManualDarts:
+                value:
+                  commandId: cmd-2
+                  baseRevision: 42
+                  context: *id001
+                  input:
+                    type: MANUAL_TURN
+                    darts:
+                    - type: BOARD_HIT
+                      bed: T20
+                    - type: BOARD_HIT
+                      bed: S20
+                    - type: BOARD_HIT
+                      bed: D20
+      description: Camera and ring clients use the observation operation so source normalization is applied. Both
+        paths reach the same Gameplay admission and rules. Preserve command identity, payload and original context
+        on retry. The server fixes the processing deadline at admission; retransmission cannot extend it. A brief
+        wait of up to 500 ms, capped by the processing deadline, can return a terminal outcome; otherwise return 202.
+  /sessions/{sessionId}/corrections:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    post:
+      operationId: correctInput
+      summary: Replace or void an accepted input
+      tags:
+      - Sessions
+      responses:
+        '200':
+          description: Definitive recorded outcome. Business rejections/expiry are represented in this envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalCommand'
+        '202':
+          description: Admitted action; no terminal gameplay outcome yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingCommand'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Correction'
+      description: Corrections require their own command identity and authority. Recalculate under pinned rules
+        with recorded generated values. Dependent later play must be reconciled before acceptance.
+  /sessions/{sessionId}/sources:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    get:
+      operationId: listSources
+      summary: Read source associations and readiness
+      tags:
+      - Sources
+      responses:
+        '200':
+          description: Authorized sources.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SourceBinding'
+                minItems: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: bindSource
+      summary: Associate an authorized camera, ring or manual source
+      tags:
+      - Sources
+      responses:
+        '200':
+          description: Definitive recorded outcome. Business rejections/expiry are represented in this envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalCommand'
+        '202':
+          description: Admitted action; no terminal gameplay outcome yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingCommand'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceBindingRequest'
+  /sessions/{sessionId}/sources/{sourceId}/release:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    - $ref: '#/components/parameters/sourceId'
+    post:
+      operationId: releaseSource
+      summary: Release a source association
+      tags:
+      - Sources
+      responses:
+        '200':
+          description: Definitive recorded outcome. Business rejections/expiry are represented in this envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalCommand'
+        '202':
+          description: Admitted action; no terminal gameplay outcome yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingCommand'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceRelease'
+  /sessions/{sessionId}/sources/{sourceId}/observations:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    - $ref: '#/components/parameters/sourceId'
+    post:
+      operationId: submitObservation
+      summary: Normalize and submit a physical observation
+      tags:
+      - Sources
+      responses:
+        '200':
+          description: Definitive recorded outcome. Business rejections/expiry are represented in this envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalCommand'
+        '202':
+          description: Admitted action; no terminal gameplay outcome yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingCommand'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObservationCommand'
+            examples:
+              localInference:
+                value:
+                  commandId: cmd-3
+                  baseRevision: 42
+                  context: *id001
+                  sequence: 8
+                  observation:
+                    eventId: observation-8
+                    type: DART_OBSERVED
+                    input:
+                      type: BOARD_HIT
+                      bed: T20
+                      impact:
+                        xMm: 0
+                        yMm: 103
+                    modelVersion: model-1
+                    calibrationId: calibration-1
+      description: Scoring integrations validates the observation; Gameplay checks original context and event identity.
+        Local and optional backend inference use this same operation. No-new-dart and insufficient-evidence observations
+        cannot become scoring inputs. Revising accepted gameplay requires correction authority.
+  /sessions/{sessionId}/updates:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    get:
+      operationId: getSessionUpdates
+      summary: Receive snapshots, command outcomes and committed revisions
+      tags:
+      - Updates
+      responses:
+        '200':
+          description: Receive snapshots, command outcomes and committed revisions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdatePage'
+              example:
+                items:
+                - type: SNAPSHOT
+                  eventId: delivery-1
+                  cursor: cursor-1
+                  session: *id002
+                nextCursor: cursor-1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      description: Authenticated cursor-based JSON polling. Active foreground games poll every two seconds;
+        session preparation polls every five seconds. Suspend routine polling while backgrounded and reconcile on return.
+        Without a cursor, capture a delivery cursor before reading the authoritative snapshot and return SNAPSHOT
+        with that cursor. Empty pages preserve the supplied cursor. Outcomes include rejections and expiry even when
+        game revision does not advance. RESYNC_REQUIRED instructs snapshot recovery and status queries for unresolved
+        commands. Cursors are scoped to the session and authorized view. Requests carry bearer authorization in headers.
+      parameters:
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+        description: Last applied delivery cursor from a previous JSON page. A delivery cursor is not a game revision.
+      - $ref: '#/components/parameters/limit'
+  /me/history:
+    get:
+      operationId: getMyHistory
+      summary: Read compact historical game summaries
+      tags:
+      - Reporting
+      responses:
+        '200':
+          description: Read compact historical game summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      parameters:
+      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/game'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+  /sessions/{sessionId}/history:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    get:
+      operationId: getGameHistory
+      summary: Read authorized detailed activity, including archived records
+      tags:
+      - Reporting
+      responses:
+        '200':
+          description: Read authorized detailed activity, including archived records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      description: Uses an indexed game lookup. Recent and archived overlap is deduplicated by event identity; originals
+        and corrections remain distinguishable. No whole-archive scan is required to open one game.
+      parameters:
+      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/limit'
+  /sessions/{sessionId}/result:
+    parameters:
+    - $ref: '#/components/parameters/sessionId'
+    get:
+      operationId: getGameResult
+      summary: Read the recorded result and statistical eligibility
+      tags:
+      - Reporting
+      responses:
+        '200':
+          description: Read the recorded result and statistical eligibility
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /me/statistics:
+    get:
+      operationId: getMyStatistics
+      summary: Read aggregate and time-series statistics
+      tags:
+      - Reporting
+      responses:
+        '200':
+          description: Read aggregate and time-series statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statistics'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      parameters:
+      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/game'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      - name: inputMethod
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/InputMethod'
+  /leaderboards:
+    get:
+      operationId: getLeaderboard
+      summary: Read a supported maintained ranking
+      tags:
+      - Reporting
+      responses:
+        '200':
+          description: Read a supported maintained ranking
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Leaderboard'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      description: Metrics must be advertised as rankable for the selected game/mode. Personal training without
+        an official ranking cannot acquire a fabricated winner or rank.
+      parameters:
+      - name: game
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/GameCode'
+      - name: metric
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/limit'
+  /me/exports:
+    post:
+      operationId: requestExport
+      summary: Request an asynchronous gameplay export
+      tags:
+      - Reporting
+      responses:
+        '202':
+          description: Export job registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequest'
+  /me/exports/{exportId}:
+    parameters:
+    - $ref: '#/components/parameters/exportId'
+    get:
+      operationId: getExport
+      summary: Read export progress and authorized download availability
+      tags:
+      - Reporting
+      responses:
+        '200':
+          description: Read export progress and authorized download availability
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token issued by the external SSO provider and validated by this service.
+  parameters:
+    sessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    commandId:
+      name: commandId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    sourceId:
+      name: sourceId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    exportId:
+      name: exportId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    creationId:
+      name: creationId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    gameCode:
+      name: gameCode
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/GameCode'
+    cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        minLength: 1
+    limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    game:
+      name: game
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/GameCode'
+    from:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Inclusive start.
+    to:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Exclusive end.
+    idempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+      description: Stable creation identity scoped to the authenticated caller. Payload changes under the same identity
+        are rejected.
+  responses:
+    BadRequest:
+      description: Malformed request or unsupported configuration.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Resource absent or unavailable to the caller. A command/creation lookup with no record is unresolved,
+        not a terminal rejection.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Caller lacks authority for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Identity reuse with changed payload or an immediate resource conflict.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unavailable:
+      description: Capacity or dependency unavailable; retry identity and original context must be preserved.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    GameCode:
+      type: string
+      enum:
+      - X01
+      - AROUND_THE_CLOCK
+      - SCORE_TRAINING
+      - SEGMENT_TRAINING
+      - CHECKOUT_121
+      - CRICKET
+      - BOBS_27
+      - RANDOM_CHECKOUT
+      - JDC_CHALLENGE
+      - HALVE_IT
+      - KILLER
+      - CAMEL_RACE
+      - AFVAL_RACE
+      - VOETBAL
+      - LUDO
+      - F1
+    Bed:
+      type: string
+      description: Canonical dartboard bed. SB and DB are the single and double bull.
+      pattern: ^(MISS|SB|DB|[SDT](?:[1-9]|1[0-9]|20))$
+      examples:
+      - T20
+      - D16
+      - S5
+      - SB
+      - MISS
+    InputMethod:
+      type: string
+      enum:
+      - MANUAL
+      - AUTOSCORING
+    GameDefinition:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/GameCode'
+        name:
+          type: string
+          minLength: 1
+        rulesVersion:
+          type: string
+          minLength: 1
+        configurationSchema:
+          type: object
+          description: JSON Schema 2020-12 for the selected configuration.
+        participantModes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipantMode'
+          minItems: 1
+        acceptedInputTypes:
+          type: array
+          items:
+            type: string
+            enum:
+            - BOARD_HIT
+            - BOUNCE_OUT
+            - VISIT_SCORE
+            - MANUAL_TURN
+            - INTENT_CONFIRMATION
+          minItems: 1
+        botSupport: &id003
+          type: boolean
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricDefinition'
+          minItems: 0
+        inputSchemas:
+          type: object
+          additionalProperties:
+            type: object
+          description: Standalone JSON Schema 2020-12 for each advertised input type, including game-specific required
+            metadata. Keys equal the advertised input type codes.
+      required:
+      - code
+      - name
+      - rulesVersion
+      - configurationSchema
+      - participantModes
+      - acceptedInputTypes
+      - botSupport
+      - metrics
+      - inputSchemas
+      additionalProperties: false
+    Competitor:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/Identifier'
+        name:
+          type: string
+          minLength: 1
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+          minItems: 0
+          maxItems: 2
+        ready: *id003
+      required:
+      - id
+      - members
+      - ready
+      additionalProperties: false
+    WinRule:
+      type: string
+      enum:
+      - STRAIGHT
+      - DOUBLE
+      - MASTER
+    MatchLength:
+      oneOf:
+      - type: object
+        properties:
+          format:
+            const: LEGS
+          legsToWin:
+            type: integer
+            minimum: 1
+        required:
+        - format
+        - legsToWin
+        additionalProperties: false
+      - type: object
+        properties:
+          format:
+            const: SETS
+          setsToWin:
+            type: integer
+            minimum: 1
+          legsPerSet:
+            type: integer
+            minimum: 1
+        required:
+        - format
+        - setsToWin
+        - legsPerSet
+        additionalProperties: false
+    X01Configuration:
+      type: object
+      properties:
+        startScore:
+          type: integer
+          minimum: 2
+          maximum: 9999
+        inRule:
+          $ref: '#/components/schemas/WinRule'
+        outRule:
+          $ref: '#/components/schemas/WinRule'
+        match:
+          $ref: '#/components/schemas/MatchLength'
+        liveCheckoutPercentage: *id003
+      required:
+      - startScore
+      - inRule
+      - outRule
+      - match
+      additionalProperties: false
+    AroundTheClockConfiguration:
+      type: object
+      additionalProperties: false
+      required:
+      - bullFinish
+      - targetMode
+      - order
+      properties:
+        bullFinish:
+          type: string
+          enum:
+          - SB
+          - DB
+        targetMode:
+          type: string
+          enum:
+          - ALL
+          - SINGLE
+          - DOUBLE
+          - TREBLE
+        order:
+          type: string
+          enum:
+          - ASCENDING
+          - DESCENDING
+          - RANDOM
+    ScoreTrainingConfiguration:
+      type: object
+      properties:
+        visitCount:
+          type: integer
+          minimum: 1
+      required:
+      - visitCount
+      additionalProperties: false
+    SegmentTrainingConfiguration:
+      type: object
+      additionalProperties: false
+      required:
+      - ring
+      - order
+      properties:
+        ring:
+          type: string
+          enum:
+          - SINGLE
+          - DOUBLE
+        order:
+          type: string
+          enum:
+          - ASCENDING
+          - DESCENDING
+          - RANDOM
+    Checkout121Configuration:
+      type: object
+      properties:
+        dartsPerTarget:
+          type: integer
+          minimum: 3
+          multipleOf: 3
+        targetCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+        liveCheckoutPercentage: *id003
+      required:
+      - dartsPerTarget
+      - targetCount
+      additionalProperties: false
+    CricketConfiguration:
+      type: object
+      properties:
+        variant:
+          type: string
+          enum:
+          - CRICKET
+          - TACTICS
+        match:
+          $ref: '#/components/schemas/MatchLength'
+      required:
+      - variant
+      - match
+      additionalProperties: false
+    Bobs27Configuration:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - EASY
+          - HARD
+      required:
+      - mode
+      additionalProperties: false
+    RandomCheckoutConfiguration:
+      type: object
+      properties:
+        dartsPerTarget:
+          type: integer
+          enum:
+          - 6
+          - 9
+          - 12
+        targetCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+        minCheckout:
+          type: integer
+          minimum: 2
+          maximum: 170
+        maxCheckout:
+          type: integer
+          minimum: 2
+          maximum: 170
+        sameTargets: *id003
+        liveCheckoutPercentage: *id003
+      required:
+      - dartsPerTarget
+      - targetCount
+      - minCheckout
+      - maxCheckout
+      - sameTargets
+      additionalProperties: false
+      description: The minimum cannot exceed the maximum. Exclude 159, 162, 163, 165, 166, 168 and 169. The range
+        must contain a valid checkout; more than one requested target requires at least two valid checkouts. Players
+        are local individuals; no teams or bots.
+    JdcChallengeConfiguration:
+      type: object
+      properties: {}
+      additionalProperties: false
+      description: The 57-dart routine and 100-point Shanghai bonus are fixed. There are no optional game settings.
+    GameSetup:
+      oneOf:
+      - type: object
+        properties:
+          game:
+            const: X01
+          configuration:
+            $ref: '#/components/schemas/X01Configuration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: AROUND_THE_CLOCK
+          configuration:
+            $ref: '#/components/schemas/AroundTheClockConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: SCORE_TRAINING
+          configuration:
+            $ref: '#/components/schemas/ScoreTrainingConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: SEGMENT_TRAINING
+          configuration:
+            $ref: '#/components/schemas/SegmentTrainingConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: CHECKOUT_121
+          configuration:
+            $ref: '#/components/schemas/Checkout121Configuration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: CRICKET
+          configuration:
+            $ref: '#/components/schemas/CricketConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: BOBS_27
+          configuration:
+            $ref: '#/components/schemas/Bobs27Configuration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: RANDOM_CHECKOUT
+          configuration:
+            $ref: '#/components/schemas/RandomCheckoutConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: JDC_CHALLENGE
+          configuration:
+            $ref: '#/components/schemas/JdcChallengeConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: HALVE_IT
+          configuration:
+            $ref: '#/components/schemas/HalveItConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: KILLER
+          configuration:
+            $ref: '#/components/schemas/KillerConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: CAMEL_RACE
+          configuration:
+            $ref: '#/components/schemas/CamelRaceConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: AFVAL_RACE
+          configuration:
+            $ref: '#/components/schemas/AfvalRaceConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: VOETBAL
+          configuration:
+            $ref: '#/components/schemas/VoetbalConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: LUDO
+          configuration:
+            $ref: '#/components/schemas/LudoConfiguration'
+        required:
+        - game
+        - configuration
+      - type: object
+        properties:
+          game:
+            const: F1
+          configuration:
+            $ref: '#/components/schemas/F1Configuration'
+        required:
+        - game
+        - configuration
+    SessionCreate:
+      allOf:
+      - $ref: '#/components/schemas/GameSetup'
+      - type: object
+        properties:
+          participantMode:
+            $ref: '#/components/schemas/ParticipantMode'
+          competitors:
+            type: array
+            items:
+              $ref: '#/components/schemas/CompetitorSetup'
+            minItems: 1
+            maxItems: 4
+          inputMethod:
+            $ref: '#/components/schemas/InputMethod'
+        required:
+        - participantMode
+        - competitors
+        - inputMethod
+      - if:
+          properties:
+            participantMode:
+              const: INDIVIDUAL
+        then:
+          properties:
+            competitors:
+              items:
+                properties:
+                  members:
+                    minItems: 1
+                    maxItems: 1
+      - if:
+          properties:
+            participantMode:
+              type: string
+              enum:
+              - NAMED_TEAMS
+              - TEAM_ONLY
+        then:
+          properties:
+            competitors:
+              minItems: 2
+              maxItems: 2
+      - if:
+          properties:
+            participantMode:
+              const: NAMED_TEAMS
+        then:
+          properties:
+            competitors:
+              items:
+                properties:
+                  members:
+                    minItems: 1
+                    maxItems: 2
+      - if:
+          properties:
+            participantMode:
+              const: TEAM_ONLY
+        then:
+          properties:
+            game:
+              const: X01
+            competitors:
+              items:
+                required:
+                - name
+                properties:
+                  members:
+                    maxItems: 0
+      - if:
+          properties:
+            game:
+              type: string
+              enum:
+              - KILLER
+              - CAMEL_RACE
+              - AFVAL_RACE
+              - VOETBAL
+              - LUDO
+              - F1
+        then:
+          properties:
+            competitors:
+              minItems: 2
+      - if:
+          properties:
+            game:
+              const: RANDOM_CHECKOUT
+        then:
+          properties:
+            participantMode:
+              const: INDIVIDUAL
+            competitors:
+              items:
+                properties:
+                  members:
+                    items:
+                      properties:
+                        type:
+                          type: string
+                          enum:
+                          - SELF
+                          - GUEST
+      - if:
+          properties:
+            game:
+              const: X01
+            participantMode:
+              const: NAMED_TEAMS
+          required:
+          - game
+          - participantMode
+        then:
+          properties:
+            competitors:
+              items:
+                properties:
+                  members:
+                    minItems: 2
+                    maxItems: 2
+                    oneOf:
+                    - items:
+                        properties:
+                          type:
+                            const: DARTBOT
+                    - items:
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                            - SELF
+                            - GUEST
+                            - REMOTE
+      unevaluatedProperties: false
+      description: Creates a preparation-stage session, not an automatically started match. Game-specific participant
+        restrictions are additionally validated against the selected rules.
+    BoardHitInput:
+      type: object
+      properties:
+        type:
+          const: BOARD_HIT
+        bed:
+          $ref: '#/components/schemas/Bed'
+        impact:
+          $ref: '#/components/schemas/Impact'
+        distanceFromBullMm:
+          type: number
+          minimum: 0
+        intendedTarget:
+          type: string
+          pattern: ^(SB|DB|[SDT](?:[1-9]|1[0-9]|20))$
+        intent:
+          type: string
+          enum:
+          - CHECKOUT_ATTEMPT
+          - SETUP
+          - UNCONFIRMED
+        boardColour:
+          type: string
+          enum:
+          - BLACK
+          - CREAM
+          - RED
+          - GREEN
+      required:
+      - type
+      - bed
+      additionalProperties: false
+      description: Preserve exact bed identity. MISS does not establish position or intent. Bull-off distances include
+        outside-board impacts; bounce-outs use BOUNCE_OUT.
+    VisitScoreInput:
+      type: object
+      properties:
+        type:
+          const: VISIT_SCORE
+        total:
+          type: integer
+          minimum: 0
+          maximum: 180
+        dartsThrown:
+          type: integer
+          minimum: 1
+          maximum: 3
+        outcome:
+          type: string
+          enum:
+          - NORMAL
+          - BUST
+          - CHECKOUT
+        openingDart:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 3
+          - type: 'null'
+        checkoutAttempts:
+          type: integer
+          minimum: 0
+          maximum: 3
+        checkoutBed:
+          $ref: '#/components/schemas/Bed'
+      required:
+      - type
+      - total
+      - dartsThrown
+      - outcome
+      additionalProperties: false
+      description: Allowed only for X01, Scoretraining, 121 Checkout, Random Checkout and Afval Race. A bust has
+        awarded total zero. Full scoring visits have three darts; checkout or bust may have fewer actual darts.
+        Scoretraining and Afval Race always have three. Entry/checkout fields are required when selected rules need
+        them.
+    GameInput:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+      - $ref: '#/components/schemas/VisitScoreInput'
+      - $ref: '#/components/schemas/ManualTurnInput'
+      - $ref: '#/components/schemas/IntentConfirmationInput'
+    Correction:
+      type: object
+      properties:
+        commandId:
+          $ref: '#/components/schemas/Identifier'
+        baseRevision:
+          $ref: '#/components/schemas/Revision'
+        inputId:
+          $ref: '#/components/schemas/Identifier'
+        replacement:
+          anyOf:
+          - $ref: '#/components/schemas/GameInput'
+          - type: 'null'
+      required:
+      - commandId
+      - baseRevision
+      - inputId
+      - replacement
+      additionalProperties: false
+      description: A new command replaces or voids one accepted input. The base revision is an exact precondition.
+        Generated values retain their recorded identities during replay. Manual visit corrections replace/remove
+        the whole visit.
+    X01State:
+      type: object
+      properties:
+        stateType:
+          const: X01
+        legNumber:
+          type: integer
+          minimum: 1
+        setNumber:
+          type: integer
+          minimum: 1
+        legStarterId:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        setStarterId:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/X01Progress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      - legNumber
+      - setNumber
+      - legStarterId
+      - setStarterId
+      additionalProperties: false
+    ScoreTrainingState:
+      type: object
+      properties:
+        stateType:
+          const: SCORE_TRAINING
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ScoreProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    CricketState:
+      type: object
+      properties:
+        stateType:
+          const: CRICKET
+        legNumber:
+          type: integer
+          minimum: 1
+        setNumber:
+          type: integer
+          minimum: 1
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CricketProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      - legNumber
+      - setNumber
+      additionalProperties: false
+    Bobs27State:
+      type: object
+      properties:
+        stateType:
+          const: BOBS_27
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/BobsProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    JdcChallengeState:
+      type: object
+      properties:
+        stateType:
+          const: JDC_CHALLENGE
+        stage:
+          type: string
+          enum:
+          - SHANGHAI_10_15
+          - DOUBLES
+          - SHANGHAI_15_20
+          - COMPLETE
+        targetIndex:
+          type: integer
+          minimum: 0
+          maximum: 20
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/JdcProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - stage
+      - targetIndex
+      - competitors
+      additionalProperties: false
+    GameState:
+      oneOf:
+      - $ref: '#/components/schemas/X01State'
+      - $ref: '#/components/schemas/AroundTheClockState'
+      - $ref: '#/components/schemas/ScoreTrainingState'
+      - $ref: '#/components/schemas/SegmentTrainingState'
+      - $ref: '#/components/schemas/Checkout121State'
+      - $ref: '#/components/schemas/CricketState'
+      - $ref: '#/components/schemas/Bobs27State'
+      - $ref: '#/components/schemas/RandomCheckoutState'
+      - $ref: '#/components/schemas/JdcChallengeState'
+      - $ref: '#/components/schemas/HalveItState'
+      - $ref: '#/components/schemas/KillerState'
+      - $ref: '#/components/schemas/CamelRaceState'
+      - $ref: '#/components/schemas/AfvalRaceState'
+      - $ref: '#/components/schemas/VoetbalState'
+      - $ref: '#/components/schemas/LudoState'
+      - $ref: '#/components/schemas/F1State'
+    MetricSet:
+      type: object
+      additionalProperties:
+        anyOf:
+        - type: number
+        - type: 'null'
+    StatisticPoint:
+      type: object
+      properties:
+        recordedAt:
+          type: string
+          format: date-time
+        game:
+          $ref: '#/components/schemas/GameCode'
+        metrics:
+          $ref: '#/components/schemas/MetricSet'
+      required:
+      - recordedAt
+      - game
+      - metrics
+      additionalProperties: false
+    Statistics:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/MetricSet'
+        byCompetitor:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MetricSet'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatisticPoint'
+          minItems: 0
+        freshness:
+          $ref: '#/components/schemas/ProjectionFreshness'
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+      required:
+      - summary
+      - series
+      - freshness
+      - nextCursor
+      additionalProperties: false
+      description: Metric codes follow the game catalogue. A null metric means that it cannot be calculated from
+        captured detail; it is not zero.
+    Session:
+      allOf:
+      - $ref: '#/components/schemas/GameSetup'
+      - type: object
+        properties:
+          id:
+            $ref: '#/components/schemas/Identifier'
+          revision:
+            $ref: '#/components/schemas/Revision'
+          rulesVersion:
+            type: string
+            minLength: 1
+          participantMode:
+            $ref: '#/components/schemas/ParticipantMode'
+          competitors:
+            type: array
+            items:
+              $ref: '#/components/schemas/Competitor'
+            minItems: 1
+            maxItems: 4
+          inputMethod:
+            $ref: '#/components/schemas/InputMethod'
+          status:
+            $ref: '#/components/schemas/SessionStatus'
+          phase:
+            type: string
+            enum:
+            - PREPARATION
+            - BULL_OFF
+            - NUMBER_ASSIGNMENT
+            - PLAY
+            - COMPLETE
+          currentTurn:
+            anyOf:
+            - $ref: '#/components/schemas/TurnState'
+            - type: 'null'
+          state:
+            anyOf:
+            - $ref: '#/components/schemas/GameState'
+            - type: 'null'
+          availableActions:
+            type: array
+            items:
+              type: string
+              enum:
+              - CONFIGURE
+              - ADD_PARTICIPANT
+              - REMOVE_PARTICIPANT
+              - SET_READY
+              - SET_PLAY_ORDER
+              - SET_FIRST_THROWER
+              - START
+              - SUBMIT_INPUT
+              - CORRECT_INPUT
+              - BIND_SOURCE
+              - RELEASE_SOURCE
+              - LEAVE
+              - ABORT
+            minItems: 0
+          requiredInformation:
+            type: array
+            items:
+              $ref: '#/components/schemas/InputRequirement'
+            minItems: 0
+          createdAt:
+            type: string
+            format: date-time
+          updatedAt:
+            type: string
+            format: date-time
+        required:
+        - id
+        - revision
+        - rulesVersion
+        - participantMode
+        - competitors
+        - inputMethod
+        - status
+        - phase
+        - currentTurn
+        - state
+        - availableActions
+        - requiredInformation
+        - createdAt
+        - updatedAt
+      - if:
+          properties:
+            game:
+              const: X01
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/X01State'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: AROUND_THE_CLOCK
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/AroundTheClockState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: SCORE_TRAINING
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/ScoreTrainingState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: SEGMENT_TRAINING
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/SegmentTrainingState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: CHECKOUT_121
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/Checkout121State'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: CRICKET
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/CricketState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: BOBS_27
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/Bobs27State'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: RANDOM_CHECKOUT
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/RandomCheckoutState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: JDC_CHALLENGE
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/JdcChallengeState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: HALVE_IT
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/HalveItState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: KILLER
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/KillerState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: CAMEL_RACE
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/CamelRaceState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: AFVAL_RACE
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/AfvalRaceState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: VOETBAL
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/VoetbalState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: LUDO
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/LudoState'
+              - type: 'null'
+      - if:
+          properties:
+            game:
+              const: F1
+        then:
+          properties:
+            state:
+              anyOf:
+              - $ref: '#/components/schemas/F1State'
+              - type: 'null'
+      - if:
+          properties:
+            status:
+              enum:
+              - READY
+              - ACTIVE
+              - COMPLETED
+        then:
+          properties:
+            state:
+              $ref: '#/components/schemas/GameState'
+      unevaluatedProperties: false
+      description: Only committed state. State can be null during preparation before initialization requirements
+        are fulfilled. id is the session identity called gameId in command/update envelopes.
+    DomainEvent:
+      type: object
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Identifier'
+        gameId:
+          $ref: '#/components/schemas/Identifier'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        commandId:
+          $ref: '#/components/schemas/Identifier'
+        type:
+          type: string
+          enum:
+          - SESSION_CREATED
+          - SESSION_STARTED
+          - INPUT_ACCEPTED
+          - TURN_COMPLETED
+          - BUST
+          - LEG_WON
+          - SET_WON
+          - TARGET_COMPLETED
+          - KILLER_ACTIVATED
+          - LIFE_LOST
+          - ELIMINATED
+          - POSITION_CHANGED
+          - POSSESSION_CHANGED
+          - GOAL_SCORED
+          - PIECE_HOME
+          - PIECE_KNOCKED_OFF
+          - SLIP
+          - CRASH
+          - PIT_TURN_SKIPPED
+          - LAP_COMPLETED
+          - INPUT_CORRECTED
+          - CLASSIFICATION_CONFIRMED
+          - SOURCE_CHANGED
+          - SESSION_COMPLETED
+          - SESSION_TERMINATED
+        occurredAt:
+          type: string
+          format: date-time
+        competitorId:
+          $ref: '#/components/schemas/Identifier'
+        throwerId:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        inputId:
+          $ref: '#/components/schemas/Identifier'
+        relatedInputId:
+          $ref: '#/components/schemas/Identifier'
+      required:
+      - eventId
+      - gameId
+      - revision
+      - commandId
+      - type
+      - occurredAt
+      additionalProperties: false
+    SessionUpdate:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/DomainEvent'
+          minItems: 0
+        inputId:
+          $ref: '#/components/schemas/Identifier'
+      required:
+      - session
+      - events
+      additionalProperties: false
+    Error:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          minLength: 1
+        requiredInformation:
+          type: array
+          items:
+            $ref: '#/components/schemas/InputRequirement'
+          minItems: 0
+        retryable: *id003
+      required:
+      - code
+      - message
+      - retryable
+      additionalProperties: false
+    Identifier:
+      type: string
+      minLength: 1
+      description: Opaque identifier. Its value carries no authorization.
+    Revision:
+      type: integer
+      minimum: 0
+    ParticipantMode:
+      type: string
+      enum:
+      - INDIVIDUAL
+      - NAMED_TEAMS
+      - TEAM_ONLY
+    HalveItConfiguration:
+      type: object
+      properties:
+        variant:
+          type: string
+          enum:
+          - BASIC
+          - ADVANCED
+      required:
+      - variant
+      additionalProperties: false
+    NumberAssignment:
+      type: string
+      enum:
+      - THROW
+      - COMPUTER
+    KillerConfiguration:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - STANDARD
+          - HARD
+        numberAssignment:
+          $ref: '#/components/schemas/NumberAssignment'
+        startingLives:
+          type: integer
+          minimum: 1
+          maximum: 20
+      required:
+      - mode
+      - numberAssignment
+      - startingLives
+      additionalProperties: false
+    CamelRaceConfiguration:
+      type: object
+      properties:
+        difficulty:
+          type: string
+          enum:
+          - EASY
+          - HARD
+        numberAssignment:
+          $ref: '#/components/schemas/NumberAssignment'
+        trackLength:
+          type: integer
+          minimum: 1
+          maximum: 50
+      required:
+      - difficulty
+      - numberAssignment
+      - trackLength
+      additionalProperties: false
+    AfvalRaceConfiguration:
+      type: object
+      properties:
+        startingLives:
+          type: integer
+          minimum: 1
+          maximum: 20
+      required:
+      - startingLives
+      additionalProperties: false
+    VoetbalConfiguration:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - EASY
+          - HARD
+        goalsToWin:
+          type: integer
+          minimum: 1
+          maximum: 50
+      required:
+      - mode
+      - goalsToWin
+      additionalProperties: false
+    LudoConfiguration:
+      type: object
+      properties:
+        finish:
+          type: integer
+          enum:
+          - 101
+          - 301
+          - 501
+      required:
+      - finish
+      additionalProperties: false
+    F1Configuration:
+      oneOf:
+      - type: object
+        properties:
+          circuit:
+            type: string
+            enum:
+            - SHORT
+            - LONG
+          laps:
+            type: integer
+            minimum: 1
+            maximum: 20
+        required:
+        - circuit
+        - laps
+        additionalProperties: false
+      - type: object
+        properties:
+          circuit:
+            const: CUSTOM
+          sections:
+            type: array
+            items:
+              type: integer
+              minimum: 1
+              maximum: 20
+            minItems: 3
+            maxItems: 20
+          laps:
+            type: integer
+            minimum: 1
+            maximum: 20
+        required:
+        - circuit
+        - sections
+        - laps
+        additionalProperties: false
+    MemberSetup:
+      description: A local user, guest, bot or invited remote participant. Gameplay resolves remote participant
+        references and validates their authority.
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        properties:
+          type:
+            const: SELF
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - name
+        properties:
+          type:
+            const: GUEST
+          name:
+            type: string
+            minLength: 1
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - level
+        properties:
+          type:
+            const: DARTBOT
+          level:
+            type: integer
+            minimum: 1
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - participantRef
+        properties:
+          type:
+            const: REMOTE
+          participantRef:
+            type: string
+            minLength: 1
+    Member:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - id
+        properties:
+          type:
+            const: SELF
+          id:
+            $ref: '#/components/schemas/Identifier'
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - name
+        - id
+        properties:
+          type:
+            const: GUEST
+          name:
+            type: string
+            minLength: 1
+          id:
+            $ref: '#/components/schemas/Identifier'
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - level
+        - id
+        properties:
+          type:
+            const: DARTBOT
+          level:
+            type: integer
+            minimum: 1
+          id:
+            $ref: '#/components/schemas/Identifier'
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - participantRef
+        - id
+        properties:
+          type:
+            const: REMOTE
+          participantRef:
+            type: string
+            minLength: 1
+          id:
+            $ref: '#/components/schemas/Identifier'
+    CompetitorSetup:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberSetup'
+          minItems: 0
+          maxItems: 2
+      required:
+      - members
+      additionalProperties: false
+    GameContext:
+      type: object
+      properties:
+        competitorId:
+          $ref: '#/components/schemas/Identifier'
+        throwerId:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        boardId:
+          $ref: '#/components/schemas/Identifier'
+        turnId:
+          $ref: '#/components/schemas/Identifier'
+        targetId:
+          $ref: '#/components/schemas/Identifier'
+      required:
+      - competitorId
+      - throwerId
+      - boardId
+      - turnId
+      additionalProperties: false
+      description: The original physical/gameplay context. Delayed actions retain these identities. throwerId can
+        be null only for team-only presentation without named members.
+    SourceReference:
+      type: object
+      properties:
+        sourceId:
+          $ref: '#/components/schemas/Identifier'
+        eventId:
+          $ref: '#/components/schemas/Identifier'
+        sequence:
+          type: integer
+          minimum: 0
+      required:
+      - sourceId
+      - eventId
+      additionalProperties: false
+      description: sourceId identifies one source association/incarnation. Reassociation creates a new identity.
+        Preserve eventId when switching inference paths or retrying delivery.
+    Impact:
+      type: object
+      properties:
+        xMm:
+          type: number
+        yMm:
+          type: number
+      required:
+      - xMm
+      - yMm
+      additionalProperties: false
+      description: Dartboard plane, bull centre at (0,0), positive x to the right and positive y upwards when facing
+        the board. Coordinates can lie outside the board.
+    BounceOutInput:
+      type: object
+      properties:
+        type:
+          const: BOUNCE_OUT
+      required:
+      - type
+      additionalProperties: false
+    ManualTurnInput:
+      type: object
+      properties:
+        type:
+          const: MANUAL_TURN
+        darts:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/BoardHitInput'
+            - $ref: '#/components/schemas/BounceOutInput'
+          minItems: 1
+          maxItems: 3
+      required:
+      - type
+      - darts
+      additionalProperties: false
+      description: Confirm ordered individual darts as one manual turn. The engine evaluates each dart in order.
+        Fewer than three darts are valid only when game rules end the turn early. No synthetic unused darts are
+        added.
+    IntentConfirmationInput:
+      type: object
+      properties:
+        type:
+          const: INTENT_CONFIRMATION
+        inputId:
+          $ref: '#/components/schemas/Identifier'
+        intent:
+          type: string
+          enum:
+          - CHECKOUT_ATTEMPT
+          - SETUP
+      required:
+      - type
+      - inputId
+      - intent
+      additionalProperties: false
+      description: Confirm an uncertain checkout classification after the visit. This contributes no additional
+        dart and references the accepted dart being classified.
+    InputCommand:
+      type: object
+      properties:
+        commandId:
+          $ref: '#/components/schemas/Identifier'
+        baseRevision:
+          $ref: '#/components/schemas/Revision'
+        context:
+          $ref: '#/components/schemas/GameContext'
+        source:
+          $ref: '#/components/schemas/SourceReference'
+        input:
+          $ref: '#/components/schemas/GameInput'
+      required:
+      - commandId
+      - baseRevision
+      - context
+      - input
+      additionalProperties: false
+      description: A base revision records the original state basis. Gameplay may revalidate a later input against
+        its unchanged original context. It cannot move it into another turn. Source identity is mandatory for camera/ring
+        observations and generated bot actions.
+    SessionCommand:
+      oneOf:
+      - type: object
+        properties:
+          commandId:
+            $ref: '#/components/schemas/Identifier'
+          baseRevision:
+            $ref: '#/components/schemas/Revision'
+          action:
+            type: string
+            enum:
+            - START
+            - LEAVE
+            - ABORT
+        required:
+        - commandId
+        - baseRevision
+        - action
+        additionalProperties: false
+      - type: object
+        properties:
+          commandId:
+            $ref: '#/components/schemas/Identifier'
+          baseRevision:
+            $ref: '#/components/schemas/Revision'
+          action:
+            const: SET_READY
+          competitorId:
+            $ref: '#/components/schemas/Identifier'
+          ready: *id003
+        required:
+        - commandId
+        - baseRevision
+        - action
+        - competitorId
+        - ready
+        additionalProperties: false
+      - type: object
+        properties:
+          commandId:
+            $ref: '#/components/schemas/Identifier'
+          baseRevision:
+            $ref: '#/components/schemas/Revision'
+          action:
+            const: SET_PLAY_ORDER
+          competitorIds:
+            type: array
+            items:
+              $ref: '#/components/schemas/Identifier'
+            minItems: 1
+            maxItems: 4
+            uniqueItems: true
+        required:
+        - commandId
+        - baseRevision
+        - action
+        - competitorIds
+        additionalProperties: false
+      - type: object
+        properties:
+          commandId:
+            $ref: '#/components/schemas/Identifier'
+          baseRevision:
+            $ref: '#/components/schemas/Revision'
+          action:
+            const: ADD_PARTICIPANT
+          competitor:
+            $ref: '#/components/schemas/CompetitorSetup'
+        required:
+        - commandId
+        - baseRevision
+        - action
+        - competitor
+        additionalProperties: false
+      - type: object
+        properties:
+          commandId:
+            $ref: '#/components/schemas/Identifier'
+          baseRevision:
+            $ref: '#/components/schemas/Revision'
+          action:
+            const: REMOVE_PARTICIPANT
+          competitorId:
+            $ref: '#/components/schemas/Identifier'
+        required:
+        - commandId
+        - baseRevision
+        - action
+        - competitorId
+        additionalProperties: false
+      - type: object
+        properties:
+          commandId:
+            $ref: '#/components/schemas/Identifier'
+          baseRevision:
+            $ref: '#/components/schemas/Revision'
+          action:
+            const: SET_FIRST_THROWER
+          competitorId:
+            $ref: '#/components/schemas/Identifier'
+          throwerId:
+            $ref: '#/components/schemas/Identifier'
+        required:
+        - commandId
+        - baseRevision
+        - action
+        - competitorId
+        - throwerId
+        additionalProperties: false
+      - allOf:
+        - type: object
+          properties:
+            commandId:
+              $ref: '#/components/schemas/Identifier'
+            baseRevision:
+              $ref: '#/components/schemas/Revision'
+            action:
+              const: CONFIGURE
+          required:
+          - commandId
+          - baseRevision
+          - action
+        - $ref: '#/components/schemas/GameSetup'
+        unevaluatedProperties: false
+      description: Preparation operations are valid only in the applicable lifecycle phase. START requires readiness,
+        source setup and starting-order requirements. Normal completion is derived by the engine; there is no client
+        finish command. LEAVE/ABORT do not delete accepted history.
+    X01Progress:
+      type: object
+      properties:
+        remaining:
+          type: integer
+          minimum: 0
+        opened: *id003
+        legsWon:
+          type: integer
+          minimum: 0
+        setsWon:
+          type: integer
+          minimum: 0
+      required:
+      - remaining
+      - opened
+      - legsWon
+      - setsWon
+      additionalProperties: false
+    ClockProgress:
+      type: object
+      properties:
+        route:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 20
+          minItems: 20
+          maxItems: 20
+          uniqueItems: true
+        targetIndex:
+          type: integer
+          minimum: 0
+          maximum: 20
+        completed: *id003
+        hits:
+          type: integer
+          minimum: 0
+        misses:
+          type: integer
+          minimum: 0
+      required:
+      - route
+      - targetIndex
+      - completed
+      - hits
+      - misses
+      additionalProperties: false
+    AroundTheClockState:
+      type: object
+      properties:
+        stateType:
+          const: AROUND_THE_CLOCK
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ClockProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    SegmentProgress:
+      type: object
+      properties:
+        route:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bed'
+          minItems: 21
+          maxItems: 21
+        targetIndex:
+          type: integer
+          minimum: 0
+          maximum: 21
+        dartsAtTarget:
+          type: integer
+          minimum: 0
+          maximum: 3
+        completed: *id003
+        hits:
+          type: integer
+          minimum: 0
+        misses:
+          type: integer
+          minimum: 0
+      required:
+      - route
+      - targetIndex
+      - dartsAtTarget
+      - completed
+      - hits
+      - misses
+      additionalProperties: false
+    SegmentTrainingState:
+      type: object
+      properties:
+        stateType:
+          const: SEGMENT_TRAINING
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/SegmentProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    ScoreProgress:
+      type: object
+      properties:
+        visitsCompleted:
+          type: integer
+          minimum: 0
+        totalScore:
+          type: integer
+          minimum: 0
+        currentVisitScore:
+          type: integer
+          minimum: 0
+          maximum: 180
+      required:
+      - visitsCompleted
+      - totalScore
+      - currentVisitScore
+      additionalProperties: false
+    CheckoutProgress:
+      type: object
+      properties:
+        currentTarget: &id004
+          type: integer
+          minimum: 121
+        remainingScore: &id005
+          type: integer
+          minimum: 0
+        dartsRemaining: &id006
+          type: integer
+          minimum: 0
+        targetsCompleted: &id007
+          type: integer
+          minimum: 0
+        successes: &id008
+          type: integer
+          minimum: 0
+        failures: &id009
+          type: integer
+          minimum: 0
+        completed: *id003
+      required:
+      - currentTarget
+      - remainingScore
+      - dartsRemaining
+      - targetsCompleted
+      - successes
+      - failures
+      - completed
+      additionalProperties: false
+    Checkout121State:
+      type: object
+      properties:
+        stateType:
+          const: CHECKOUT_121
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CheckoutProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    RandomCheckoutProgress:
+      type: object
+      properties:
+        currentTarget: *id004
+        remainingScore: *id005
+        dartsRemaining: *id006
+        targetsCompleted: *id007
+        successes: *id008
+        failures: *id009
+        completed: *id003
+        targetSequence:
+          type: array
+          items:
+            type: integer
+            minimum: 2
+            maximum: 170
+            not:
+              enum:
+              - 159
+              - 162
+              - 163
+              - 165
+              - 166
+              - 168
+              - 169
+          minItems: 1
+          maxItems: 100
+        targetIndex:
+          type: integer
+          minimum: 0
+          maximum: 100
+      required:
+      - currentTarget
+      - remainingScore
+      - dartsRemaining
+      - targetsCompleted
+      - successes
+      - failures
+      - completed
+      - targetSequence
+      - targetIndex
+      additionalProperties: false
+    RandomCheckoutState:
+      type: object
+      properties:
+        stateType:
+          const: RANDOM_CHECKOUT
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/RandomCheckoutProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    CricketProgress:
+      type: object
+      properties:
+        marks:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 3
+        points:
+          type: integer
+          minimum: 0
+        legsWon:
+          type: integer
+          minimum: 0
+        setsWon:
+          type: integer
+          minimum: 0
+        allClosedAtInputId:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+      required:
+      - marks
+      - points
+      - legsWon
+      - setsWon
+      - allClosedAtInputId
+      additionalProperties: false
+    BobsProgress:
+      type: object
+      properties:
+        currentDouble:
+          $ref: '#/components/schemas/Bed'
+        score:
+          type: integer
+        dartsAtTarget:
+          type: integer
+          minimum: 0
+          maximum: 3
+        hitsAtTarget:
+          type: integer
+          minimum: 0
+          maximum: 3
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - COMPLETED
+          - ELIMINATED
+      required:
+      - currentDouble
+      - score
+      - dartsAtTarget
+      - hitsAtTarget
+      - status
+      additionalProperties: false
+    JdcProgress:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 3380
+        dartsThrown:
+          type: integer
+          minimum: 0
+          maximum: 57
+        stageScores:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+          minItems: 3
+          maxItems: 3
+        shanghais:
+          type: integer
+          minimum: 0
+          maximum: 12
+        colour:
+          type: string
+          enum:
+          - WHITE
+          - PURPLE
+          - YELLOW
+          - GREEN
+          - BLUE
+          - RED
+          - BLACK
+          - GOLD
+      required:
+      - score
+      - dartsThrown
+      - stageScores
+      - shanghais
+      - colour
+      additionalProperties: false
+    HalveProgress:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+        currentTurnScore:
+          type: integer
+          minimum: 0
+          maximum: 180
+        securedExactResult:
+          anyOf:
+          - type: integer
+            minimum: 61
+            maximum: 170
+          - type: 'null'
+        halvings:
+          type: integer
+          minimum: 0
+        completed: *id003
+      required:
+      - score
+      - currentTurnScore
+      - securedExactResult
+      - halvings
+      - completed
+      additionalProperties: false
+    HalveItState:
+      type: object
+      properties:
+        stateType:
+          const: HALVE_IT
+        challengeIndex:
+          type: integer
+          minimum: 0
+          maximum: 11
+        challenge:
+          type: string
+          enum:
+          - NUMBER
+          - DOUBLE
+          - TREBLE
+          - BULL
+          - DIFFERENT_COLOURS
+          - MATCHING_COLOURS
+          - EXACT_NUMBER
+          - COMPLETE
+        number:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 20
+          - type: 'null'
+        exactTargets:
+          type: array
+          items:
+            type: integer
+            minimum: 61
+            maximum: 120
+          minItems: 0
+          maxItems: 2
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/HalveProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - challengeIndex
+      - challenge
+      - number
+      - exactTargets
+      - competitors
+      additionalProperties: false
+    KillerProgress:
+      type: object
+      properties:
+        number:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 20
+          - type: 'null'
+        lives:
+          type: integer
+          minimum: 0
+          maximum: 20
+        killerProgress:
+          type: integer
+          minimum: 0
+          maximum: 3
+        isKiller: *id003
+        eliminated: *id003
+      required:
+      - number
+      - lives
+      - killerProgress
+      - isKiller
+      - eliminated
+      additionalProperties: false
+    KillerState:
+      type: object
+      properties:
+        stateType:
+          const: KILLER
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/KillerProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    CamelProgress:
+      type: object
+      properties:
+        number:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 20
+          - type: 'null'
+        position:
+          type: integer
+          minimum: 0
+        relevantHitThisTurn: *id003
+      required:
+      - number
+      - position
+      - relevantHitThisTurn
+      additionalProperties: false
+    CamelRaceState:
+      type: object
+      properties:
+        stateType:
+          const: CAMEL_RACE
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/CamelProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    AfvalProgress:
+      type: object
+      properties:
+        lives:
+          type: integer
+          minimum: 0
+          maximum: 20
+        eliminated: *id003
+        currentVisitScore:
+          type: integer
+          minimum: 0
+          maximum: 180
+      required:
+      - lives
+      - eliminated
+      - currentVisitScore
+      additionalProperties: false
+    AfvalRaceState:
+      type: object
+      properties:
+        stateType:
+          const: AFVAL_RACE
+        target:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 180
+          - type: 'null'
+        openingTurn: *id003
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/AfvalProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - target
+      - openingTurn
+      - competitors
+      additionalProperties: false
+    VoetbalProgress:
+      type: object
+      properties:
+        number:
+          type: integer
+          minimum: 1
+          maximum: 20
+        goals:
+          type: integer
+          minimum: 0
+          maximum: 50
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: Present in Easy mode; omitted in Hard mode, which has no progress bar.
+      required:
+      - number
+      - goals
+      additionalProperties: false
+    VoetbalState:
+      type: object
+      properties:
+        stateType:
+          const: VOETBAL
+        ballHolderId:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/VoetbalProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - ballHolderId
+      - competitors
+      additionalProperties: false
+    LudoProgress:
+      type: object
+      properties:
+        piecesHome:
+          type: integer
+          minimum: 0
+          maximum: 4
+        activePiece:
+          type: string
+          enum:
+          - OFF_TRACK
+          - ON_TRACK
+          - HOME
+        position:
+          type: integer
+          minimum: 0
+          maximum: 501
+        currentTurnMovement:
+          type: integer
+          minimum: 0
+          maximum: 180
+        activatedThisTurn: *id003
+      required:
+      - piecesHome
+      - activePiece
+      - position
+      - currentTurnMovement
+      - activatedThisTurn
+      additionalProperties: false
+    LudoState:
+      type: object
+      properties:
+        stateType:
+          const: LUDO
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LudoProgress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - competitors
+      additionalProperties: false
+    F1Progress:
+      type: object
+      properties:
+        lap:
+          type: integer
+          minimum: 1
+          maximum: 20
+        sectionIndex:
+          type: integer
+          minimum: 0
+          maximum: 20
+        pitLaneTurnsRemaining:
+          type: integer
+          minimum: 0
+          maximum: 1
+        completedSections:
+          type: integer
+          minimum: 0
+        completed: *id003
+      required:
+      - lap
+      - sectionIndex
+      - pitLaneTurnsRemaining
+      - completedSections
+      - completed
+      additionalProperties: false
+    F1State:
+      type: object
+      properties:
+        stateType:
+          const: F1
+        sections:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 20
+          minItems: 3
+          maxItems: 20
+        competitors:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/F1Progress'
+          description: Progress keyed by competitor ID. In team play, each entry belongs to the team; individual
+            thrower identity remains in the action context.
+      required:
+      - stateType
+      - sections
+      - competitors
+      additionalProperties: false
+    TurnState:
+      type: object
+      properties:
+        context:
+          $ref: '#/components/schemas/GameContext'
+        dartsThrown:
+          type: integer
+          minimum: 0
+          maximum: 3
+        dartsRemaining:
+          type: integer
+          minimum: 0
+          maximum: 3
+      required:
+      - context
+      - dartsThrown
+      - dartsRemaining
+      additionalProperties: false
+    InputRequirement:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - OPENING_DART
+          - DARTS_THROWN
+          - CHECKOUT_ATTEMPTS
+          - CHECKOUT_INTENT
+          - SOURCE_CONFIRMATION
+          - STARTING_THROWER
+        inputIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 0
+        blocking: *id003
+      required:
+      - code
+      - inputIds
+      - blocking
+      additionalProperties: false
+      description: blocking states whether progression requires the answer. Uncertain checkout intent is asked after
+        the visit and does not interrupt the physical throw sequence.
+    SessionStatus:
+      type: string
+      enum:
+      - PREPARING
+      - READY
+      - ACTIVE
+      - COMPLETED
+      - TERMINATED
+    PendingCommand:
+      type: object
+      properties:
+        gameId: &id010
+          $ref: '#/components/schemas/Identifier'
+        commandId: &id011
+          $ref: '#/components/schemas/Identifier'
+        status:
+          const: PENDING
+        admission:
+          type: string
+          enum:
+          - RECORDED
+          - QUEUED
+        processingDeadline:
+          type: string
+          format: date-time
+      required:
+      - gameId
+      - commandId
+      - status
+      - admission
+      - processingDeadline
+      additionalProperties: false
+    AcceptedCommand:
+      type: object
+      properties:
+        gameId: *id010
+        commandId: *id011
+        status:
+          const: ACCEPTED
+        revision:
+          $ref: '#/components/schemas/Revision'
+        update:
+          $ref: '#/components/schemas/SessionUpdate'
+        acceptedInputId:
+          $ref: '#/components/schemas/Identifier'
+        duplicateOfCommandId:
+          $ref: '#/components/schemas/Identifier'
+        sourceBinding:
+          $ref: '#/components/schemas/SourceBinding'
+      required:
+      - gameId
+      - commandId
+      - status
+      - revision
+      additionalProperties: false
+      description: The durable outcome identifies the accepted revision and input where applicable. A state update
+        is included only when available at that revision. If absent, clients immediately read current state without
+        waiting for the next scheduled update poll. Resolving a command does not require a full historical snapshot.
+    ErrorCode:
+      type: string
+      enum:
+      - INVALID_REQUEST
+      - UNAUTHENTICATED
+      - FORBIDDEN
+      - NOT_FOUND
+      - COMMAND_UNKNOWN
+      - CREATION_UNKNOWN
+      - IDENTITY_CONFLICT
+      - STALE_CONTEXT
+      - REVISION_CONFLICT
+      - SOURCE_NOT_AUTHORIZED
+      - SOURCE_SEQUENCE_GAP
+      - INVALID_GAME_INPUT
+      - MISSING_INFORMATION
+      - UNSUPPORTED_CAPABILITY
+      - CORRECTION_REQUIRED
+      - CAPACITY_UNAVAILABLE
+      - DEPENDENCY_UNAVAILABLE
+      - AUTOSCORING_UNAVAILABLE
+      - INFERENCE_FAILED
+      - INFERENCE_EXPIRED
+      - EXPORT_FAILED
+    RejectedCommand:
+      type: object
+      properties:
+        gameId: *id010
+        commandId: *id011
+        status:
+          const: REJECTED
+        error:
+          $ref: '#/components/schemas/Error'
+      required:
+      - gameId
+      - commandId
+      - status
+      - error
+      additionalProperties: false
+    ExpiredCommand:
+      type: object
+      properties:
+        gameId: *id010
+        commandId: *id011
+        status:
+          const: EXPIRED
+        processingDeadline:
+          type: string
+          format: date-time
+      required:
+      - gameId
+      - commandId
+      - status
+      - processingDeadline
+      additionalProperties: false
+    TerminalCommand:
+      oneOf:
+      - $ref: '#/components/schemas/AcceptedCommand'
+      - $ref: '#/components/schemas/RejectedCommand'
+      - $ref: '#/components/schemas/ExpiredCommand'
+    CommandStatus:
+      oneOf:
+      - $ref: '#/components/schemas/PendingCommand'
+      - $ref: '#/components/schemas/TerminalCommand'
+    SnapshotMessage:
+      type: object
+      properties:
+        type:
+          const: SNAPSHOT
+        eventId:
+          $ref: '#/components/schemas/Identifier'
+        cursor:
+          type: string
+          minLength: 1
+        session:
+          $ref: '#/components/schemas/Session'
+      required:
+      - type
+      - eventId
+      - cursor
+      - session
+      additionalProperties: false
+    CommandMessage:
+      type: object
+      properties:
+        type:
+          const: COMMAND_OUTCOME
+        eventId:
+          $ref: '#/components/schemas/Identifier'
+        cursor:
+          type: string
+          minLength: 1
+        outcome:
+          $ref: '#/components/schemas/TerminalCommand'
+      required:
+      - type
+      - eventId
+      - cursor
+      - outcome
+      additionalProperties: false
+    StateMessage:
+      type: object
+      properties:
+        type:
+          const: STATE_CHANGED
+        eventId:
+          $ref: '#/components/schemas/Identifier'
+        cursor:
+          type: string
+          minLength: 1
+        revision:
+          $ref: '#/components/schemas/Revision'
+        update:
+          $ref: '#/components/schemas/SessionUpdate'
+      required:
+      - type
+      - eventId
+      - cursor
+      - revision
+      - update
+      additionalProperties: false
+    ResyncMessage:
+      type: object
+      properties:
+        type:
+          const: RESYNC_REQUIRED
+        gameId:
+          $ref: '#/components/schemas/Identifier'
+        reason:
+          type: string
+          enum:
+          - CURSOR_EXPIRED
+          - BUFFER_OVERFLOW
+          - REVISION_GAP
+      required:
+      - type
+      - gameId
+      - reason
+      additionalProperties: false
+    ClientUpdate:
+      oneOf:
+      - $ref: '#/components/schemas/SnapshotMessage'
+      - $ref: '#/components/schemas/CommandMessage'
+      - $ref: '#/components/schemas/StateMessage'
+      - $ref: '#/components/schemas/ResyncMessage'
+    UpdatePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientUpdate'
+          minItems: 0
+        nextCursor:
+          description: Cursor after the returned items, unchanged on an empty page. Null when snapshot recovery is required.
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+    SourceBindingRequest:
+      type: object
+      properties:
+        commandId:
+          $ref: '#/components/schemas/Identifier'
+        baseRevision:
+          $ref: '#/components/schemas/Revision'
+        kind:
+          type: string
+          enum:
+          - MANUAL
+          - CAMERA
+          - RING_LOCAL
+          - RING_CLOUD
+        boardId:
+          $ref: '#/components/schemas/Identifier'
+        providerConnectionRef:
+          type: string
+          minLength: 1
+        capabilityProfile:
+          type: string
+          minLength: 1
+      required:
+      - commandId
+      - baseRevision
+      - kind
+      - boardId
+      additionalProperties: false
+    SourceBinding:
+      type: object
+      properties:
+        sourceId:
+          $ref: '#/components/schemas/Identifier'
+        kind:
+          type: string
+          enum:
+          - MANUAL
+          - CAMERA
+          - RING_LOCAL
+          - RING_CLOUD
+        boardId:
+          $ref: '#/components/schemas/Identifier'
+        status:
+          type: string
+          enum:
+          - PREPARING
+          - READY
+          - INTERRUPTED
+          - RELEASED
+        capabilities:
+          type: array
+          items:
+            type: string
+            enum:
+            - BOARD_HIT
+            - IMPACT_COORDINATES
+            - BOUNCE_OUT
+            - BOARD_CLEAR
+            - DETECTION_REVISION
+          minItems: 0
+      required:
+      - sourceId
+      - kind
+      - boardId
+      - status
+      - capabilities
+      additionalProperties: false
+    SourceRelease:
+      type: object
+      properties:
+        commandId:
+          $ref: '#/components/schemas/Identifier'
+        baseRevision:
+          $ref: '#/components/schemas/Revision'
+      required:
+      - commandId
+      - baseRevision
+      additionalProperties: false
+    DartObservation:
+      type: object
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Identifier'
+        type:
+          type: string
+          enum:
+          - DART_OBSERVED
+          - BOUNCE_OUT
+          - NO_NEW_DART
+          - INSUFFICIENT_EVIDENCE
+          - BOARD_CLEARED
+          - DETECTION_REVISED
+          - DETECTION_RETRACTED
+        input:
+          oneOf:
+          - $ref: '#/components/schemas/BoardHitInput'
+          - $ref: '#/components/schemas/BounceOutInput'
+        revisesEventId:
+          $ref: '#/components/schemas/Identifier'
+        observedAt:
+          type: string
+          format: date-time
+        modelVersion:
+          type: string
+          minLength: 1
+        calibrationId:
+          type: string
+          minLength: 1
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        mediaIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 0
+      required:
+      - eventId
+      - type
+      additionalProperties: false
+      description: DART_OBSERVED requires BOARD_HIT input; BOUNCE_OUT requires BOUNCE_OUT input. Other observations
+        do not invent a dart. DETECTION_REVISED references an earlier event; changing accepted gameplay requires
+        correction authority. DETECTION_RETRACTED references the earlier observation without supplying another dart.
+      allOf:
+      - if:
+          properties:
+            type:
+              const: DART_OBSERVED
+        then:
+          required:
+          - input
+          properties:
+            input:
+              $ref: '#/components/schemas/BoardHitInput'
+      - if:
+          properties:
+            type:
+              const: BOUNCE_OUT
+        then:
+          required:
+          - input
+          properties:
+            input:
+              $ref: '#/components/schemas/BounceOutInput'
+      - if:
+          properties:
+            type:
+              const: DETECTION_REVISED
+        then:
+          required:
+          - revisesEventId
+      - if:
+          properties:
+            type:
+              enum:
+              - NO_NEW_DART
+              - INSUFFICIENT_EVIDENCE
+              - BOARD_CLEARED
+              - DETECTION_RETRACTED
+        then:
+          not:
+            required:
+            - input
+      - if:
+          properties:
+            type:
+              const: DETECTION_RETRACTED
+        then:
+          required:
+          - revisesEventId
+    ObservationCommand:
+      type: object
+      properties:
+        commandId:
+          $ref: '#/components/schemas/Identifier'
+        baseRevision:
+          $ref: '#/components/schemas/Revision'
+        context:
+          $ref: '#/components/schemas/GameContext'
+        sequence:
+          type: integer
+          minimum: 0
+        observation:
+          $ref: '#/components/schemas/DartObservation'
+      required:
+      - commandId
+      - baseRevision
+      - context
+      - observation
+      additionalProperties: false
+    MetricDefinition:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+        unit:
+          type: string
+          enum:
+          - COUNT
+          - POINTS
+          - PERCENT
+          - DARTS
+          - TURNS
+          - RATIO
+        description:
+          type: string
+          minLength: 1
+        rankable: *id003
+      required:
+      - code
+      - unit
+      - description
+      - rankable
+      additionalProperties: false
+    ProjectionFreshness:
+      type: object
+      properties:
+        checkpoint:
+          type: string
+          minLength: 1
+        asOf:
+          type: string
+          format: date-time
+        completeThrough:
+          type: string
+          format: date-time
+        catchingUp: *id003
+        gameRevision:
+          $ref: '#/components/schemas/Revision'
+      required:
+      - checkpoint
+      - asOf
+      - completeThrough
+      - catchingUp
+      additionalProperties: false
+      description: checkpoint identifies projection progress; completeThrough is the activity-time watermark reconciled
+        by the projection, not simply the newest event observed. gameRevision applies to a single-game query.
+    SessionSummary:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/Identifier'
+        game:
+          $ref: '#/components/schemas/GameCode'
+        participantMode:
+          $ref: '#/components/schemas/ParticipantMode'
+        competitorNames:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+          maxItems: 4
+        status:
+          $ref: '#/components/schemas/SessionStatus'
+        startedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        endedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - id
+      - game
+      - participantMode
+      - competitorNames
+      - status
+      - startedAt
+      - endedAt
+      additionalProperties: false
+    SessionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+          minItems: 0
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+    HistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+          minItems: 0
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+        freshness:
+          $ref: '#/components/schemas/ProjectionFreshness'
+      required:
+      - items
+      - nextCursor
+      - freshness
+      additionalProperties: false
+    ActivityRecord:
+      type: object
+      properties:
+        event:
+          $ref: '#/components/schemas/DomainEvent'
+        rulesVersion:
+          type: string
+          minLength: 1
+        context:
+          $ref: '#/components/schemas/GameContext'
+        source:
+          $ref: '#/components/schemas/SourceReference'
+        input:
+          $ref: '#/components/schemas/GameInput'
+        generatedValues:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeneratedValue'
+          minItems: 0
+        supersedesInputId:
+          $ref: '#/components/schemas/Identifier'
+        effective: *id003
+        inputMethod:
+          $ref: '#/components/schemas/InputMethod'
+        observation:
+          $ref: '#/components/schemas/DartObservation'
+        sourceKind:
+          type: string
+          enum:
+          - MANUAL
+          - CAMERA
+          - RING_LOCAL
+          - RING_CLOUD
+          - DARTBOT
+      required:
+      - event
+      - rulesVersion
+      - effective
+      additionalProperties: false
+      description: Authorized detailed gameplay. Configuration and participants are retrieved from the accompanying
+        session snapshot. Original inputs remain distinguishable from their corrected effective interpretation.
+    GeneratedValue:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/Identifier'
+        kind:
+          type: string
+          enum:
+          - TARGET
+          - ROUTE
+          - ASSIGNED_NUMBER
+          - BOT_THROW
+        value:
+          oneOf:
+          - type: integer
+            minimum: 0
+          - type: string
+            minLength: 1
+          - type: array
+            items:
+              type: integer
+              minimum: 0
+            minItems: 0
+          - $ref: '#/components/schemas/BoardHitInput'
+        generatorVersion:
+          type: string
+          minLength: 1
+      required:
+      - id
+      - kind
+      - value
+      - generatorVersion
+      additionalProperties: false
+    ActivityPage:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/Session'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityRecord'
+          minItems: 0
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+        freshness:
+          $ref: '#/components/schemas/ProjectionFreshness'
+      required:
+      - session
+      - items
+      - nextCursor
+      - freshness
+      additionalProperties: false
+    SessionResult:
+      type: object
+      properties:
+        gameId:
+          $ref: '#/components/schemas/Identifier'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        termination:
+          type: string
+          enum:
+          - COMPLETED
+          - FORFEITED
+          - ABANDONED
+          - TECHNICALLY_INVALIDATED
+        statisticsEligible: *id003
+        competitive: *id003
+        placements:
+          type: array
+          items:
+            type: object
+            properties:
+              competitorId:
+                $ref: '#/components/schemas/Identifier'
+              position:
+                type: integer
+                minimum: 1
+                maximum: 4
+              outcome:
+                type: string
+                enum:
+                - WIN
+                - LOSS
+                - DRAW
+                - ELIMINATED
+            required:
+            - competitorId
+            - position
+            - outcome
+            additionalProperties: false
+          minItems: 0
+        statistics:
+          $ref: '#/components/schemas/Statistics'
+      required:
+      - gameId
+      - revision
+      - termination
+      - statisticsEligible
+      - competitive
+      - placements
+      - statistics
+      additionalProperties: false
+      description: Personal training has competitive=false and no placements. Terminal session status alone does
+        not establish statistics eligibility.
+    LeaderboardEntry:
+      type: object
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        competitorRef:
+          type: string
+          minLength: 1
+        displayName:
+          type: string
+          minLength: 1
+        value:
+          type: number
+      required:
+      - position
+      - competitorRef
+      - displayName
+      - value
+      additionalProperties: false
+    Leaderboard:
+      type: object
+      properties:
+        metric:
+          type: string
+          minLength: 1
+        game:
+          $ref: '#/components/schemas/GameCode'
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'
+          minItems: 0
+        nextCursor:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+        freshness:
+          $ref: '#/components/schemas/ProjectionFreshness'
+      required:
+      - metric
+      - game
+      - periodStart
+      - periodEnd
+      - items
+      - nextCursor
+      - freshness
+      additionalProperties: false
+    ExportRequest:
+      type: object
+      properties:
+        requestId:
+          $ref: '#/components/schemas/Identifier'
+        game:
+          $ref: '#/components/schemas/GameCode'
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        format:
+          type: string
+          enum:
+          - CSV
+          - JSONL
+      required:
+      - requestId
+      - from
+      - to
+      - format
+      additionalProperties: false
+      description: Scope is the authenticated caller and sessions that caller may export. from is inclusive and
+        to exclusive. Retries with the same requestId preserve scope, format and the server-selected inclusion cutoff.
+    ExportJob:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/Identifier'
+        status:
+          type: string
+          enum:
+          - PENDING
+          - RUNNING
+          - COMPLETED
+          - FAILED
+          - EXPIRED
+        inclusionCutoff:
+          type: string
+          format: date-time
+        completeThrough:
+          type: string
+          format: date-time
+        downloadUrl:
+          type: string
+          format: uri-reference
+        availableUntil:
+          type: string
+          format: date-time
+        error:
+          $ref: '#/components/schemas/Error'
+      required:
+      - id
+      - status
+      - inclusionCutoff
+      additionalProperties: false
+      description: COMPLETED requires downloadUrl, availableUntil and completeThrough. A projection/archive backlog
+        cannot produce a falsely complete export.
+      allOf:
+      - if:
+          properties:
+            status:
+              const: COMPLETED
+        then:
+          required:
+          - downloadUrl
+          - availableUntil
+          - completeThrough
+      - if:
+          properties:
+            status:
+              const: FAILED
+        then:
+          required:
+          - error
+    X01VisitInput:
+      allOf:
+      - $ref: '#/components/schemas/VisitScoreInput'
+      - required:
+        - checkoutAttempts
+      - if:
+          properties:
+            outcome:
+              const: BUST
+        then:
+          properties:
+            total:
+              const: 0
+      description: While unopened under Double In or Master In, openingDart is required; null means no dart opened
+        scoring. checkoutAttempts records actual intended attempts under the finish rule, including the winner.
+    CheckoutVisitInput:
+      allOf:
+      - $ref: '#/components/schemas/VisitScoreInput'
+      - required:
+        - checkoutAttempts
+      - if:
+          properties:
+            outcome:
+              const: BUST
+        then:
+          properties:
+            total:
+              const: 0
+    FullVisitInput:
+      allOf:
+      - $ref: '#/components/schemas/VisitScoreInput'
+      - properties:
+          dartsThrown:
+            const: 3
+          outcome:
+            const: NORMAL
+x-game-input-schemas:
+  X01:
+    manual:
+      $ref: '#/components/schemas/X01VisitInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental:
+    - $ref: '#/components/schemas/IntentConfirmationInput'
+  AROUND_THE_CLOCK:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  SCORE_TRAINING:
+    manual:
+      $ref: '#/components/schemas/FullVisitInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  SEGMENT_TRAINING:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  CHECKOUT_121:
+    manual:
+      $ref: '#/components/schemas/CheckoutVisitInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental:
+    - $ref: '#/components/schemas/IntentConfirmationInput'
+  CRICKET:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  BOBS_27:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  RANDOM_CHECKOUT:
+    manual:
+      $ref: '#/components/schemas/CheckoutVisitInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental:
+    - $ref: '#/components/schemas/IntentConfirmationInput'
+  JDC_CHALLENGE:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  HALVE_IT:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  KILLER:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  CAMEL_RACE:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  AFVAL_RACE:
+    manual:
+      $ref: '#/components/schemas/FullVisitInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  VOETBAL:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  LUDO:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
+  F1:
+    manual:
+      $ref: '#/components/schemas/ManualTurnInput'
+    autoscoring:
+      oneOf:
+      - $ref: '#/components/schemas/BoardHitInput'
+      - $ref: '#/components/schemas/BounceOutInput'
+    supplemental: []
